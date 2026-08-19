@@ -68,6 +68,21 @@ DesktopEditors.exe
 
 ### Debian or Ubuntu
 
+On a fresh Debian installation, install the Qt XCB cursor runtime dependency first:
+
+```bash
+sudo apt update
+sudo apt install -y libxcb-cursor0
+```
+
+This library is required by Qt's `xcb` platform plugin. Without it, the application may fail to start with an error similar to:
+
+```text
+qt.qpa.plugin: From 6.5.0, xcb-cursor0 or libxcb-cursor0 is needed to load the Qt xcb platform plugin.
+```
+
+Install the main application package:
+
 ```bash
 sudo apt install ./euro-office-desktopeditors_9.3.1-0_amd64.deb
 ```
@@ -721,6 +736,7 @@ dpkg-deb -x \
 
 # Known limitations
 
+- Fresh Debian installations require `libxcb-cursor0` for Qt's XCB platform plugin. Install it with `sudo apt install -y libxcb-cursor0` before launching the application.
 - These are unofficial, unsigned community binaries.
 - Windows may display a SmartScreen warning.
 - The Linux packages are not distributed through a signed APT or RPM repository.
