@@ -4,8 +4,9 @@ Unofficial community-built packages of **Euro-Office DesktopEditors 9.3.1** for:
 
 - Windows x64
 - Linux x86_64 / amd64
+- macOS Intel x86_64 community preview
 
-These binaries were compiled from the public Euro-Office source tree and are provided for testing and community use. They are **not official upstream releases**, are **not code-signed**, and come without any warranty.
+These binaries were compiled from the public Euro-Office source tree and are provided for testing and community use. They are **not official upstream releases** and come without any warranty. The Windows packages are not Authenticode-signed, the Linux packages are not distributed through a signed package repository, and the macOS application is ad-hoc signed but is not signed with an Apple Developer ID or notarised.
 
 Community build repository:
 
@@ -30,7 +31,18 @@ Community build repository:
 | `euro-office-desktopeditors-9.3.1-0-x86_64.tar.xz` | Generic Linux application archive |
 | `euro-office-desktopeditors-help-9.3.1-0-any.tar.xz` | Generic Linux offline help archive |
 
-No macOS package is included in this release.
+### macOS Intel x86_64
+
+| File | Purpose |
+|---|---|
+| `Euro-Office-DesktopEditors-9.3.1.0-macOS-x86_64-community-preview.zip` | Intel macOS application archive |
+| `Euro-Office-DesktopEditors-9.3.1.0-macOS-x86_64-community-preview.zip.sha256` | SHA-256 checksum for the macOS archive |
+
+The macOS archive requires **macOS 10.13 or later** and was runtime-tested on macOS Catalina 10.15.7.
+
+**Transitional branding notice:** this first macOS community build retains the upstream native application name, bundle metadata, menus and localised ONLYOFFICE wording. The application inside the archive is therefore named `ONLYOFFICE.app`. Euro-Office branding is present in portions of the web interface. The upstream Sparkle update configuration also remains present, so **Check for Updates must not be used** with this build.
+
+Detailed macOS build, patch, verification and packaging notes are in [`MACOS-BUILD.md`](MACOS-BUILD.md).
 
 ## Windows runtime requirement
 
@@ -101,6 +113,20 @@ sudo dnf install ./euro-office-desktopeditors-9.3.1-0.x86_64.rpm
 
 The RPM was produced by the same upstream packaging system, but the main Linux installation testing for this build was performed with Debian packages.
 
+### macOS Intel ZIP
+
+1. Download both the ZIP and its adjacent `.sha256` file.
+2. Verify the archive:
+
+   ```bash
+   shasum -a 256 -c        Euro-Office-DesktopEditors-9.3.1.0-macOS-x86_64-community-preview.zip.sha256
+   ```
+
+3. Extract the ZIP and move `ONLYOFFICE.app` to `/Applications`.
+4. On first launch, Control-click `ONLYOFFICE.app`, select **Open**, and confirm the Gatekeeper prompt if one appears.
+
+The application is ad-hoc signed for integrity checking but is not Developer ID signed or notarised. Do not use **Check for Updates** because the embedded updater configuration belongs to the upstream application.
+
 ## Source snapshot
 
 Main repository:
@@ -134,7 +160,7 @@ git submodule update --init --recursive
 
 ## Why source changes were required
 
-The source snapshot did not build and package cleanly on the Windows and Debian Trixie build hosts without several corrections. This README records every material change made for these release binaries.
+The source snapshot did not build and package cleanly on the Windows, Debian Trixie and macOS build hosts without several corrections. This README records the Windows and Linux changes made for these release binaries. The macOS toolchain, source corrections, deployment-target audit, signing and packaging procedure are documented separately in [`MACOS-BUILD.md`](MACOS-BUILD.md).
 
 ---
 
@@ -670,6 +696,26 @@ Starting Euro-Office from a Linux desktop launcher does not create separate term
 
 ---
 
+# macOS build
+
+The macOS release uses the same pinned 9.3.1 source snapshot listed above.
+
+Key release facts:
+
+- Main application architecture: Intel `x86_64`
+- Minimum supported macOS version: `10.13`
+- Runtime validation: macOS Catalina `10.15.7`
+- Distribution format: ZIP containing `ONLYOFFICE.app`
+- Signing: ad-hoc signature; no Apple Developer ID and no notarisation
+- Branding status: transitional native shell retaining upstream ONLYOFFICE wording
+- Update status: no Euro-Office update channel; do not use the embedded upstream updater
+
+See [`MACOS-BUILD.md`](MACOS-BUILD.md) for the complete reproducible build record.
+
+---
+
+---
+
 # Verification
 
 ## Release SHA-256 checksums
@@ -695,6 +741,12 @@ On Windows, individual files can be checked with:
 ```powershell
 Get-FileHash .\Euro-Office-DesktopEditors-Standalone-9.3.1.0-x64.exe -Algorithm SHA256
 Get-FileHash .\Euro-Office-DesktopEditors-9.3.1.0-x64.zip -Algorithm SHA256
+```
+
+The macOS archive has its own adjacent checksum file:
+
+```bash
+shasum -a 256 -c     Euro-Office-DesktopEditors-9.3.1.0-macOS-x86_64-community-preview.zip.sha256
 ```
 
 ## Verify Windows executable subsystems
@@ -734,14 +786,41 @@ dpkg-deb -x \
     /tmp/euro-office-package
 ```
 
+## Verify the macOS application
+
+After extracting the archive:
+
+```bash
+app="ONLYOFFICE.app"
+
+file "$app/Contents/MacOS/ONLYOFFICE"
+lipo -archs "$app/Contents/MacOS/ONLYOFFICE"
+
+/usr/libexec/PlistBuddy     -c 'Print :LSMinimumSystemVersion'     "$app/Contents/Info.plist"
+
+codesign     --verify     --deep     --strict     --verbose=2     "$app"
+```
+
+Expected key results:
+
+```text
+Mach-O 64-bit executable x86_64
+x86_64
+10.13
+valid on disk
+satisfies its Designated Requirement
+```
+
 # Known limitations
 
 - Fresh Debian installations require `libxcb-cursor0` for Qt's XCB platform plugin. Install it with `sudo apt install -y libxcb-cursor0` before launching the application.
-- These are unofficial, unsigned community binaries.
-- Windows may display a SmartScreen warning.
+- These are unofficial community binaries.
+- Windows may display a SmartScreen warning because the packages are not Authenticode-signed.
 - The Linux packages are not distributed through a signed APT or RPM repository.
-- No automatic update channel is provided by this release.
-- No macOS DMG is included.
+- The macOS application is ad-hoc signed but is not Developer ID signed or notarised.
+- The macOS release is Intel `x86_64` only and is distributed as a ZIP; no DMG is included.
+- The macOS native shell is transitional and retains upstream ONLYOFFICE wording, bundle metadata and the name `ONLYOFFICE.app`.
+- No Euro-Office automatic update channel is provided. The upstream Sparkle configuration remains embedded in the macOS application and must not be used.
 - The build required source-level workarounds that may become unnecessary or need adjustment in later upstream revisions.
 - The generic Linux archives are packaging outputs, not a replacement for distribution-native dependency management.
 - The release was built specifically from the source revisions listed above; later source revisions may behave differently.
